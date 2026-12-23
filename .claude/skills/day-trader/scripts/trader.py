@@ -48,8 +48,8 @@ def parse_session(text):
         start, end = (time.fromisoformat(p) for p in text.split("-"))
     except ValueError:
         raise TraderError("--session must look like 09:30-16:00") from None
-    if start >= end:
-        raise TraderError("--session cannot cross midnight; choose a --tz where it does not")
+    if start == end:
+        raise TraderError("--session start and end are the same")
     return start, end
 
 
@@ -103,16 +103,26 @@ def load_bars(path, tz, session=None, now=None):
         bars.pop()
         warnings.append("Dropped the last candle because it is still forming")
     if session:
-        bars = [b for b in bars if session[0] <= b["ts"].time() < session[1]]
+        if session[0] < session[1]:
+            bars = [b for b in bars if session[0] <= b["ts"].time() < session[1]]
+        else:
+            bars = [b for b in bars if b["ts"].time() >= session[0] or b["ts"].time() < session[1]]
     if not bars:
         raise TraderError("No closed candles left after filtering")
 
+    empty = sum(b["volume"] == 0 for b in bars)
+    if empty / len(bars) > 0.05:
+        warnings.append(f"{empty} of {len(bars)} candles have no volume: too illiquid (or volume is not "
+                        "supplied), so VWAP, ATR and relative volume are unreliable")
     start = session[0] if session else time(0)
+    overnight = bool(session) and session[0] > session[1]
     missing = 0
     for i, b in enumerate(bars):
-        b["day"] = b["ts"].date()
+        # An overnight session belongs to the date it ends on, as futures exchanges do.
+        opened = b["ts"].date() - timedelta(days=int(overnight and b["ts"].time() < start))
+        b["day"] = opened + timedelta(days=int(overnight))
         b["first"] = i == 0 or bars[i - 1]["day"] != b["day"]
-        b["from_open"] = b["ts"].timestamp() - datetime.combine(b["day"], start, tz).timestamp()
+        b["from_open"] = b["ts"].timestamp() - datetime.combine(opened, start, tz).timestamp()
         if b["first"]:
             complete = b["from_open"] < interval.total_seconds()
         else:
@@ -564,7 +574,7 @@ def build_parser():
     def data_options(c):
         c.add_argument("file", help="CSV or JSON candles")
         c.add_argument("--tz", default="UTC", help="session time zone, also used for timestamps without one")
-        c.add_argument("--session", help="regular hours in --tz, e.g. 09:30-16:00 (default: whole day)")
+        c.add_argument("--session", help="regular hours in --tz, e.g. 09:30-16:00 or 18:00-17:00 (default: whole day)")
 
     def cost_options(c):
         c.add_argument("--fee-bps", type=float, required=True, help="fee per side; 1 bp = 0.01%%")

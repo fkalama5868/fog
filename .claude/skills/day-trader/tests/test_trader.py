@@ -59,6 +59,21 @@ class Data(unittest.TestCase):
         self.assertEqual(bars[0]["from_open"], 0)
 
 
+    def test_overnight_session_belongs_to_the_day_it_ends(self):
+        # 18:00-17:00 New York is 23:00-22:00 UTC in January
+        rows = [row(i, 100, 101, 99, 100) for i in range(288 * 2)]
+        bars, _, _ = load(rows, tz=ZoneInfo("America/New_York"), session=t.parse_session("18:00-17:00"))
+        firsts = [b for b in bars if b["first"]]
+        self.assertEqual([str(b["day"]) for b in firsts], ["2026-01-05", "2026-01-06", "2026-01-07"])
+        self.assertEqual([b["complete"] for b in firsts], [False, True, True])
+        self.assertEqual(firsts[1]["from_open"], 0)
+        self.assertNotIn(17, {b["ts"].hour for b in bars})  # daily maintenance break
+
+    def test_illiquid_data_warns(self):
+        _, _, warnings = load([row(i, 100, 100, 100, 100, i % 4) for i in range(40)])
+        self.assertIn("10 of 40 candles have no volume", warnings[0])
+
+
 class Indicators(unittest.TestCase):
     def test_known_values(self):
         self.assertEqual(t.ema([1, 2, 3, 4], 3), [None, None, 2, 3])

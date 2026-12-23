@@ -1,6 +1,6 @@
 ---
 name: day-trader
-description: Analyzes intraday markets, plans and sizes trades, backtests rules and keeps a paper-trading journal for stocks, crypto, forex and futures. Use it whenever the user asks about a day trade or intraday setup, entries, stops, targets, position size, risk per trade, VWAP, opening range, "should I buy X today", testing a trading strategy, or paper trading, even if they never say "day trading". Simulation only; it never places real orders. Not for long-term investing, portfolio allocation or tax questions.
+description: Analyzes intraday markets, plans and sizes trades, backtests rules and keeps a paper-trading journal for gold, stocks, crypto, forex and futures. Use it whenever the user asks about a day trade or intraday setup, gold (XAUUSD, GC, MGC, GLD), entries, stops, targets, position size, risk per trade, VWAP, opening range, "should I buy X today", testing a trading strategy, or paper trading, even if they never say "day trading". Simulation only; it never places real orders. Not for long-term investing, portfolio allocation or tax questions.
 ---
 
 # Day trader
@@ -34,8 +34,9 @@ session, because VWAP and the opening range depend on it:
 | Market | Options |
 |---|---|
 | US stocks | `--tz America/New_York --session 09:30-16:00` |
+| Gold futures or spot | `--tz America/New_York --session 18:00-17:00`; read `references/gold.md` first |
 | Crypto | none (the day resets at 00:00 UTC) |
-| Other | the exchange's time zone and regular hours; sessions cannot cross midnight |
+| Other | the exchange's time zone and regular hours |
 
 ## Commands
 
