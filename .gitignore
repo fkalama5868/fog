@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+# Personal paper-trading journal: keep out of git while this repo is public
+trading/
